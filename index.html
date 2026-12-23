@@ -1,426 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Inventory Management System</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
-  <header class="bg-white border-b border-slate-200">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <div>
-        <h1 class="text-xl font-bold text-slate-900">Inventory Management System</h1>
-        <p class="text-sm text-slate-500">Manage products, track low-stock alerts (&lt; 10 units), and monitor total stock value</p>
-      </div>
-    </div>
-  </header>
+<body>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- Top Metrics Cards (Populated from GET /api/inventory/value) -->
-    <section class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-      <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 sm:col-span-2">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Inventory Value</p>
-        <p id="totalValueCard" class="text-2xl font-bold text-indigo-600 mt-1">&#8377;0.00</p>
-      </div>
-
-      <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-5">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Products / Units</p>
-        <p id="countsCard" class="text-2xl font-bold text-slate-900 mt-1">0 / 0</p>
-      </div>
-
-      <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-5">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Low Stock Items (&lt; 10)</p>
-        <p id="lowStockCard" class="text-2xl font-bold text-rose-600 mt-1">0</p>
-      </div>
-    </section>
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Add / Edit Product Form -->
-      <section class="lg:col-span-4 bg-white border border-slate-200 rounded-xl shadow-sm p-5">
-        <div class="flex items-center justify-between mb-4">
-          <h2 id="formTitle" class="text-base font-semibold text-slate-900">Add Product</h2>
-          <span id="editBadge" class="hidden text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-            Editing Mode
-          </span>
-        </div>
-
-        <div id="formAlert" class="hidden mb-4 rounded-lg px-3.5 py-2.5 text-sm border" role="alert"></div>
-
-        <form id="productForm" class="space-y-3.5" novalidate>
-          <input type="hidden" id="productId" />
-
-          <div>
-            <label for="name" class="block text-sm font-medium text-slate-700 mb-1">Product Name</label>
-            <input
-              type="text"
-              id="name"
-              placeholder="e.g. Ethernet Switch 8-Port"
-              required
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="quantity" class="block text-sm font-medium text-slate-700 mb-1">Quantity</label>
-              <input
-                type="number"
-                id="quantity"
-                min="0"
-                step="1"
-                placeholder="e.g. 12"
-                required
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-              />
-            </div>
-
-            <div>
-              <label for="price" class="block text-sm font-medium text-slate-700 mb-1">Unit Price (&#8377;)</label>
-              <input
-                type="number"
-                id="price"
-                min="0"
-                step="0.01"
-                placeholder="e.g. 950"
-                required
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label for="supplier" class="block text-sm font-medium text-slate-700 mb-1">Supplier</label>
-            <input
-              type="text"
-              id="supplier"
-              placeholder="e.g. NetGear Traders"
-              required
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-          </div>
-
-          <div class="pt-1 flex items-center gap-2">
-            <button
-              type="submit"
-              id="submitBtn"
-              class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm px-4 py-2.5 rounded-lg transition-colors cursor-pointer"
-            >
-              Add Product
-            </button>
-            <button
-              type="button"
-              id="cancelEditBtn"
-              class="hidden px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium text-sm cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <!-- Products Table -->
-      <section class="lg:col-span-8 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 class="text-base font-semibold text-slate-900">Product Stock</h2>
-            <p id="listSummary" class="text-xs text-slate-500 mt-0.5">Loading inventory...</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50 cursor-pointer">
-              <input type="checkbox" id="lowStockToggle" class="rounded text-indigo-600 focus:ring-indigo-500" />
-              Low Stock Only
-            </label>
-            <input
-              type="search"
-              id="searchInput"
-              placeholder="Search product or supplier..."
-              class="w-full sm:w-56 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-          </div>
-        </div>
-
-        <div id="tableAlert" class="hidden mx-5 mt-4 rounded-lg px-3.5 py-2.5 text-sm border" role="alert"></div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <th class="px-4 py-3">Product</th>
-                <th class="px-4 py-3">Supplier</th>
-                <th class="px-4 py-3 text-right">Qty</th>
-                <th class="px-4 py-3 text-right">Price</th>
-                <th class="px-4 py-3 text-right">Stock Value</th>
-                <th class="px-4 py-3 text-center">Status</th>
-                <th class="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="productsTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
-          </table>
-        </div>
-
-        <div id="emptyState" class="hidden py-10 px-4 text-center text-sm text-slate-500">
-          No matching products found.
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <script>
-    const LOW_STOCK_THRESHOLD = 10;
-
-    const totalValueCard = document.getElementById('totalValueCard');
-    const countsCard = document.getElementById('countsCard');
-    const lowStockCard = document.getElementById('lowStockCard');
-
-    const productForm = document.getElementById('productForm');
-    const productIdInput = document.getElementById('productId');
-    const nameInput = document.getElementById('name');
-    const quantityInput = document.getElementById('quantity');
-    const priceInput = document.getElementById('price');
-    const supplierInput = document.getElementById('supplier');
-    const formTitle = document.getElementById('formTitle');
-    const editBadge = document.getElementById('editBadge');
-    const submitBtn = document.getElementById('submitBtn');
-    const cancelEditBtn = document.getElementById('cancelEditBtn');
-    const formAlert = document.getElementById('formAlert');
-
-    const lowStockToggle = document.getElementById('lowStockToggle');
-    const searchInput = document.getElementById('searchInput');
-    const listSummary = document.getElementById('listSummary');
-    const tableAlert = document.getElementById('tableAlert');
-    const productsTableBody = document.getElementById('productsTableBody');
-    const emptyState = document.getElementById('emptyState');
-
-    let currentProducts = [];
-    let searchTimer = null;
-
-    function escapeHtml(value) {
-      const div = document.createElement('div');
-      div.textContent = String(value ?? '');
-      return div.innerHTML;
-    }
-
-    function formatCurrency(val) {
-      return `\u20B9${Number(val || 0).toLocaleString('en-IN', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`;
-    }
-
-    function showBanner(el, message, type = 'error') {
-      el.textContent = message;
-      const spacing = el === tableAlert ? 'mx-5 mt-4 ' : 'mb-4 ';
-      el.className = spacing + 'rounded-lg px-3.5 py-2.5 text-sm border ' + (
-        type === 'success'
-          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-          : 'bg-rose-50 text-rose-800 border-rose-200'
-      );
-    }
-
-    function hideBanner(el) {
-      el.classList.add('hidden');
-      el.textContent = '';
-    }
-
-    function resetFormMode() {
-      productForm.reset();
-      productIdInput.value = '';
-      formTitle.textContent = 'Add Product';
-      submitBtn.textContent = 'Add Product';
-      editBadge.classList.add('hidden');
-      cancelEditBtn.classList.add('hidden');
-    }
-
-    function enterEditMode(product) {
-      hideBanner(formAlert);
-      productIdInput.value = product._id;
-      nameInput.value = product.name;
-      quantityInput.value = product.quantity;
-      priceInput.value = product.price;
-      supplierInput.value = product.supplier;
-
-      formTitle.textContent = 'Update Product';
-      submitBtn.textContent = 'Update Product';
-      editBadge.classList.remove('hidden');
-      cancelEditBtn.classList.remove('hidden');
-      nameInput.focus();
-    }
-
-    async function loadInventoryValue() {
-      try {
-        const res = await fetch('/api/inventory/value');
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to compute inventory value.');
-
-        totalValueCard.textContent = formatCurrency(data.totalValue);
-        countsCard.textContent = `${data.productCount} / ${data.totalUnits}`;
-        lowStockCard.textContent = data.lowStockCount;
-      } catch (err) {
-        showBanner(tableAlert, err.message, 'error');
-      }
-    }
-
-    async function loadProducts() {
-      try {
-        hideBanner(tableAlert);
-        const params = new URLSearchParams();
-        if (searchInput.value.trim()) params.set('q', searchInput.value.trim());
-        if (lowStockToggle.checked) params.set('lowStock', 'true');
-
-        const queryStr = params.toString() ? `?${params.toString()}` : '';
-        const res = await fetch(`/api/products${queryStr}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load products.');
-
-        currentProducts = data;
-        listSummary.textContent = `Showing ${data.length} product(s)`;
-
-        if (data.length === 0) {
-          productsTableBody.innerHTML = '';
-          emptyState.classList.remove('hidden');
-          return;
-        }
-
-        emptyState.classList.add('hidden');
-        productsTableBody.innerHTML = data
-          .map((item) => {
-            const isLow = item.quantity < LOW_STOCK_THRESHOLD;
-            const stockValue = item.quantity * item.price;
-            const badge = isLow
-              ? '<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Low Stock</span>'
-              : '<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">In Stock</span>';
-
-            return `
-              <tr class="hover:bg-slate-50 ${isLow ? 'bg-rose-50/30' : ''}">
-                <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(item.name)}</td>
-                <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeHtml(item.supplier)}</td>
-                <td class="px-4 py-3 text-right font-semibold whitespace-nowrap ${isLow ? 'text-rose-700' : 'text-slate-900'}">${escapeHtml(item.quantity)}</td>
-                <td class="px-4 py-3 text-right text-slate-700 whitespace-nowrap">${formatCurrency(item.price)}</td>
-                <td class="px-4 py-3 text-right font-medium text-slate-900 whitespace-nowrap">${formatCurrency(stockValue)}</td>
-                <td class="px-4 py-3 text-center whitespace-nowrap">${badge}</td>
-                <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                  <button
-                    type="button"
-                    data-action="edit"
-                    data-id="${escapeHtml(item._id)}"
-                    class="text-indigo-600 hover:text-indigo-800 font-medium text-xs px-2.5 py-1 rounded-md border border-indigo-200 hover:bg-indigo-50 cursor-pointer"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    data-action="delete"
-                    data-id="${escapeHtml(item._id)}"
-                    class="text-rose-600 hover:text-rose-800 font-medium text-xs px-2.5 py-1 rounded-md border border-rose-200 hover:bg-rose-50 cursor-pointer"
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            `;
-          })
-          .join('');
-      } catch (err) {
-        showBanner(tableAlert, err.message, 'error');
-      }
-    }
-
-    async function refreshAll() {
-      await Promise.all([loadProducts(), loadInventoryValue()]);
-    }
-
-    productForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      hideBanner(formAlert);
-
-      const id = productIdInput.value;
-      const payload = {
-        name: nameInput.value.trim(),
-        quantity: Number(quantityInput.value),
-        price: Number(priceInput.value),
-        supplier: supplierInput.value.trim(),
-      };
-
-      if (
-        !payload.name ||
-        !payload.supplier ||
-        quantityInput.value.trim() === '' ||
-        priceInput.value.trim() === '' ||
-        !Number.isInteger(payload.quantity) ||
-        payload.quantity < 0 ||
-        Number.isNaN(payload.price) ||
-        payload.price < 0
-      ) {
-        showBanner(formAlert, 'Enter valid Product Name, whole Quantity (>= 0), Price (>= 0), and Supplier.', 'error');
-        return;
-      }
-
-      submitBtn.disabled = true;
-
-      try {
-        const res = await fetch(id ? `/api/products/${encodeURIComponent(id)}` : '/api/products', {
-          method: id ? 'PUT' : 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to save product.');
-
-        resetFormMode();
-        showBanner(formAlert, id ? 'Product updated.' : 'Product added.', 'success');
-        await refreshAll();
-      } catch (err) {
-        showBanner(formAlert, err.message, 'error');
-      } finally {
-        submitBtn.disabled = false;
-      }
-    });
-
-    cancelEditBtn.addEventListener('click', () => {
-      resetFormMode();
-      hideBanner(formAlert);
-    });
-
-    productsTableBody.addEventListener('click', async (e) => {
-      const btn = e.target.closest('button[data-action]');
-      if (!btn) return;
-
-      const { action, id } = btn.dataset;
-      const product = currentProducts.find((p) => p._id === id);
-      if (!product) return;
-
-      if (action === 'edit') {
-        enterEditMode(product);
-        return;
-      }
-
-      if (action === 'delete') {
-        if (!confirm(`Delete "${product.name}" from inventory?`)) return;
-        hideBanner(tableAlert);
-
-        try {
-          const res = await fetch(`/api/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Failed to delete product.');
-
-          if (productIdInput.value === id) resetFormMode();
-          showBanner(tableAlert, `Deleted "${product.name}".`, 'success');
-          await refreshAll();
-        } catch (err) {
-          showBanner(tableAlert, err.message, 'error');
-        }
-      }
-    });
-
-    lowStockToggle.addEventListener('change', loadProducts);
-    searchInput.addEventListener('input', () => {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(loadProducts, 150);
-    });
-
-    refreshAll();
-  </script>
+<h1><marquee>SHAADI.COM</marquee></h1>
+<button>
+<div><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvwTFUtzer4sfiZsrNjEZYWPg3OgGXnUuvPaSnXRf47FhVIVKZNAPjNQQ&s" alt="Description of the image"width=75px" height="75px">
+</div>
+<div>muskan</div>
+<div>23</div>
+<div>graduation</div>
+<div>muslim</div>
+</button>
+_
+<button>
+<div><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5OjcBCgoKDQwNGg8PGjclHyU3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3N//AABEIAJQAqQMBIgACEQEDEQH/xAAcAAACAgMBAQAAAAAAAAAAAAAEBQMGAAIHAQj/xAA6EAACAQMDAgUBBgQFBAMAAAABAgMABBEFEiExQQYTIlFhFCMycYGRoUKxwdEHFTNS8HKS4fEWJET/xAAaAQACAwEBAAAAAAAAAAAAAAACAwABBAUG/8QAJxEAAgICAQQBAwUAAAAAAAAAAAECEQMhEgQiMUFRMkJhBRMUI0P/2gAMAwEAAhEDEQA/AOYSBhJzREJOOTWXhAlYKB1rQSdKxxloNoZ2Mihhmm6zxhcEc1XrI7petO44N460jLTLjoLt3R244ouQMY+Dmg4bfywDUrO5XCc0m0g6Ft2ZFfihd0uTmm/kFzlhUVzbhFrTF6BaFyoWPNTpCAOTUQbBwK9kLbc5q2UGwovuKmUDPWkyzlTzmpkumJ4NQg3kl2DpkUvlugTgVHLO7jrQbZBzmrIFrJ6uKLgVm5Helcb80dDd7AM1GUEygrwBQMpIbmp2uw4odmVm61CBFs3HNGDBXrQIUquRURumU9ahCe7txJ060H9BJ71Ot2Swz0oj6sf7avlRVCC8tiJWPvQ/lHpR13JuZiT0oNpDnilRk2G0MLCEK4NWC2jyKrVrIwYGrPph3AE0DZaCjF6elSQiOM4cY+aJRd9aXVkfLzk0qo3sJAlxcRDIQ80rnd2znpRDw7ZCGHPaopFwCfanR0UwNIAxJxRSW+Vxip7Ozeb1N9nF3cipoNR06G4ltmSUFB/qSLwT2pnCcloFNIVzaeWGVFRrYMvXimcurW0LMLmIxpnh16VOJLe6hEltKjoe4NC+UPIVJ+BdHapjmo57RcekUeYyD6ea8aFyp4o0wKERiKPiplhyMk4oqW3ffnFeNE+3GKIgulG1sDtXkJJOQDRHltuOVzU8MYAyQBVWQ2HMeOlQCzZ3yDmihEWI/pRtvCFOSKqyCwWmzqKzyz7U3dFft+lafTD5qrIVGbcx6da2tbF5m4NH3kaebkD9KM0raGGRSm6Wg1sy10llAJpxaQlMAcGmMZTyulSpHHweKVyryHR7YxF5AKYXUUaxHIPSoIXSE5GKH1C/yhFZlCU5haSF80W8njvQjva2n2ty2e6r/eikeSX4XqT7VTdX1CN7medh9mDjJHUdgK6eGCvYmXgeT68142y2UrH0UKuWf8B7fJphonh++umla5UrFKMFWHNNP8PdIK2gv7mLdcT8+oZ2jsKvogAGAAPyrTLI/CDhjS8nHvEHg28s1aWCWR8dMnNUu3v7nTL09SM4Zexrv2uzWNpFm+uookP+8iuVeL7PTb+KS/0qeN5IlLMF4JUd8dxQRl6kFPGkriNtHuob228yP7w6g0e20LyK574U1Mw6miMMh/SQD1/Kr4zec2V79Kz5lwlQqO0RuFPOKgkWmVvYO4JPWtbi08tcmgjkV0W4il0VMk9aDkBZvTU96+04oKN2ZsL70xgDazgBA9WaIdNhxmobRggG7rUksyZNUQxOuKl3L70MsqFTt615vqyC2G1aRstTSz0/C5xip7eFV6rTGNVVazSuhySBHDJHgGoBcyLxzRpIZsAVHMgUdKJfklkaXEj9q9eNpGGTxmtYCS2KK2kDIHNNUfgFnmsGO00G6dWCsYzg/wAv3rl8oE+oW1p2MiBue5IFXPxjcSLbxQI3U78fI6fzqkaaQmtWe9sk3CHJ/wCof1p+CLjFtlSe0ddvdXl02wiH16afB91AqbpJPnnp+FH+H724u5mt5L24nLnD+cmxlB7YFHT+DbXV0hupMmRVA9R4x7Yppp2kwabIpJBkJyzE9AKH0aVplO8XwXdtetLHZpc3KthGk6KO5pVajUdRYW97Cjo0Rdjs2eW3IK/P4iuh65qOnfUwHzIpGk4KnB3D4ryb6AQFreJUJHOBUukFxctnztEkmla9tZVY283RhuGO2R+Brs2l/RNHbHUtP+lFx/pXEMpCt84PI/MVzrx7YGG8uNRiwhaVVIB56cH+ddF0WP8A+VeCrN90a3OAV80blDDgjHtRzqUeQEFGNxkObrTTZqSCJIT92QDA/M1XNTIHpzxV2tRLpWhxWdxMk8gUhzt457Yqjaz5YcGMkArznse/5VknjSdoGSK5fxjPFQWkah8miZyG60IGKMaOxNDZtipkDml90/BI614J2PBryV12EmoimiK1lYvg0Z6valcMgE3waafULTCh42AeleSuAPyqJ5VAJJzigLi+UHGeKHigwmKUmXg0Q4YjmgbAq77qbYBWhaICwIRJz0pnCg70GBzRkbYFWimUDx7KwvlRehH7Cq5pFmbu/VQDkn0kdasfjdd1/F7unHxk0q0aOeHU7DyIjLIJlJQDO9c8j9M1riv69FfejuWh6o/+WRb2JdV2t75FRXmrWYDjUxIQ4wqKpLEfGKpXhzxC8Wvanpmo/Z4mLwHjG3pjP5Z/OrxbeRcn7Ta2eCTWaVxls6GPi1ZXHu0imElpobxhfum4lVAB8AZNGRSTvA010RGz9I0JIA/Gnsun6TAN+0FvlqrWtajBHv8AIG7H3QDVSaekOlNfaqKL4/u42VIAcyNMSQPZV/uR+lXj/ChzH4cghc/eZyv/AHH+9c+12/sbzSI4d0cl8k25zjDAkndj4+K6H4HtGXwxbLH9ncRO5GemdxyD8HFFOXCCRh/0bLZqG4pzVNvIjLE+B/ERV5j23thvAO/up6qe9VaSMRl0J/jbNIyuloZLwViS1bPSgZ4mVsEcVapIEwaUalEqjIoFK2IaEbttHFDSM7kDtU02dxxUUYIcHtWmK0LZNHakrnFSeQ1H25BjrbA9qG2SgGa+LAqDQbOzNk1DBlmPvRcdszdOtG9EGGnTcAU7jkyBSuysGChucimLRFFDDj3pLlsOtG5b7Tijo09B3dMcVBYWDzybjnHamVzbvDtjwTkZ/SmpasD2c48Ws0mrxg44QD8KWwal/lGrfUCESlIzhS2Bzgf34qxeI7UJqEk8/phjAOT1c44A/M1TbqQzLczheHbBOM88YArVB3GgZrjKxna61/mfiyC7MPlLJlHXduB+a6J9JLbqPJd8Hpg9Ko3gPw9PfXhvdhWGHgM38b98fh/zpXU4w0MKpcQkcYDVm6iro29M3xsrNyJzxI7/AK0OlsWlXPvVivY7fZu3CleGjmcu23YRuXsoI65/SsyZrfcjmtjZG58RSQqucXDA8dAHJ/pXZNGlW2uZbcD0lEkX9MH9x+9Ujwroktvqd5cXC+rzWVSDwcnJP71cpwIbi2lX3KHHsRn+YFHnnylRzkqLDpMm27nVDlXwwH49aW+KLMwP50Qwp6gVtok2b5lB/hz+9PdXtRdWjDrkcVaXKFBt2jn0k+1SXpNf3Blzt6Cmt+nl74nHIODSuSA9hSo0hbFGC7c1OkAzzW0ibHxXrMFXjrTeQARFtUAVtvFCQuznFGeUfagc6LoXW1vls9qdWcSKBnFAwFQKnjlywVc5pzXyCh5BtUdqkkUMvSgoA4GTnFTeZggZrO0rHei46BaK9uhqLVo9l1K4P3AFA9sDP9RTDw0Q1ohoPxAxS0uZAPWzEgfsP5VtS7BKfecm15pdR1p7WMNIVPpUcknjAFNdI/w2vTFEL2YRxZBkhhO536nk5AHb37154TiVvFk0rsMwyGVztJJA+fxZfyFdAudTRy8W98somhUrzIGHUnsBg0/ClxtmfqcrWRRiaRg6ZbLHZ6ciwR+ldrgnAGfitn1SICEvAxWVSQEG7DDqDnGKGe/lIjPlvICOjMdvJ5wBgHv3pfJCsk8sKbGDAeS5LM6HvnnnnI5qcIMKOXJaT0FMNM1U/wD15lV8ZxjBB9j70ruvDrrfIokDQucnPBHvWpt47W53LHPdFeJ/RtCntjBHTrk9M80TBe3QtxLLFJJbqMLIQecdgceqs8sC9HQh1DTSZuiR2oZJVX0HarD0k44HxmvZZI5418tssrZIPXivL5Yby2ljYsOPUOQynsarC3piZvK3PsO2UIOUbHUfB/akrEpOmdDpunx9TcHp+mW3RyyalGT0bIq7Ab4MfFc88N6mt1eRW7kGTG6OQD7475+RxXQ4v9OrxpxtMyZ8MsEuEigeLLUxXolBwsnB/GkvGKufiqDzbdzjJXkfjXP5JsPx0PSkTj3GeSojuly5NCEZ4o2TkA1CiDPNRAUb2UQByaZY+KDg54AozD0MotstCKJmPpCtmn2kaeZW3MDx8VLDZoJM7ad6cUiHtT8qlVIGFeyVrEJF07VX74+VLxxVourxPLxmqtfkSTMRyKR0+Od9w2TRd/C92v0qLkVniWXNm6p1JIA+ap+k381q4C5YE9Kc3d5JOimVGB6gY6n3rocuMaM6jc7K9oMGy91aVY97rGrHI52lgMj88frW0s8r36xA/UMM4y3BxywGfbn9620U/T615ZkYteI0RjAyWGNw4/EUNqIksZWd4C7uoaFnOGTB4YHtwPgfvVw3EN1HI178kovpQJEgZoyXw20YUjGMEfB+aMg1OKA+QY7ab7YBLssVRT7HGef70qmMEUqwxiMCLOZIjnzsnr+PWiHkxaeXlPpC/IOPW3v0yOwo00nouUJZIqTGcd1PK0a2iIIon9C7cJjPU+4Jo64K4VpmR4yWbyIiyKr9N3fI7/8AukNvILcK2+WJWIV8nAZPYDv0om2eV3ku4ioiiYCVB6dy98fOB+tHGfoVmwKuVjZLGTLP5hDP6VDIAGXGSTk8Y4/vVe1LS1g1C4ls4y8rx4MT+pfgkjHbP606e8lVTcwr5dru8qJlfLNnrnvjg9antbiIlA3lxqDuNwFy+COAB3z0wfc1OCb2Xj6vJi74WVnw0jxeIbJtjQ792+JzyhGc89xXXVIEOc1zzUIE2QpEW+pWUssxYtliDlsHpxn9asukXF39EUvXWUoSvmpjDn/mKTkg4m7N1v8ALak1TPdVxIGHbNc41S1NpdlNwKt6lx2yehroE77y3PHzVN8V7UeNvTksQeOazVyYrKqiKuq8VoQy84rSGbLYpgEUxknr2FW8dGfkeWCZbpTHFQ2kahvY0VtX3oKCsiE7ZJFYJpG+61e/TsDwcioY2AmK5rY0mJVkzGUgbm4rxovTk1NjK1uUylXSJbIrFVWYe9MsbsB2G3nJPbFK4ztmXFM48yRMBn/x3oZ1xCg+5FYvGFjeXN6ZMzRtiPYehxn9a31PUnDw3EaeZZzRB0fBIXPJIH+3nkUt1zMs+xSSFLOR0GTx/KitHgWXw2tvHDDJc25kUbzgjczMGA7/AHsYx0FDi+B2Vq015Br9fpJY2t38mYOdwdiOSeOD0GO9Zc3ssM8kD+sRbfNY8/eAJGecZ/GpLizW5mIgsvOdsb5p8sgI6+o5x+Hapm0PR/Ld2ZgZs7hG33Ao5wRyfc9qPiMeX8GLqNrdKGJufobMsq5I3ruxjPJyo6f8NaQXERMcjbXMTKwj67jwR+Izgfn3pfNpVpKkptNQmR1TMaSMChbnjnqOf50FLaapZ7GtjviwsoLBc7h8jsD71bb0SEYeGiyPqIF7JPIBAzn7RVHTjrg1K2qrsKl/UoCK7qC6pjqMcZz0z0/aqoNQmtJYrqaKRHZSyeScFWBwc56jrWk2q25TzGkY3M8m+RhnC56rt/Psapuxqh8LTLst6lultb+lp2YlJ3lyvlsBkn2bIxz70wstT8y4wodSuV6jBwcE1zuG6RY5fJlQCRPtVba24Z6d/f4p14VvEjaSRtygYCFuh/AmqyTbgxcOnUZpnRYc+WXlOM9qqHihlmkXb2Y1peeJohIsCTpvbhQDnmhp5RIrDeHYHDfBpGJbD6pVARSyeU460SupgKuScioLqLLmhBCx61saTOd4H0Grrg5Jqf8AzpP9371X47Vj3rf6Q+9B+2i+ReonJRvwpTIT5zN3zWVlJT2WMrUkgZqfPJFZWU1lA3/6BTO0J+nuOf4Qv5GsrKGXgKH1FM1bFnYLPGoaR5CCX56DP9aWwavdWTebD5e7GQCgxycYxWVlWvpHNWzL/V728ublLmUum5iqchUOewFGQxRyajeR7AiJCfShIBPpGf3rKyo/Q5fWNpIIY/WIkJQbRlRyPn9BUOsahcW2qT2VoywRIQuY1G5vTnknPesrKGfg6P6XCM80uSsSX9y9/ZhrgJuhkVFKrjIbJOf0/c0lmt4+evesrKGB080I01QKcKrEAcVKVAjjA6YHB6Cvayi9GOMVyIVP24xxgZGOxqy6TIxvJQTkSIkrf9TKCf51lZRR9GfKk4TGM6Lk8UOsa56VlZTTz4TDGvtW2xfasrKhD//Z" alt="Description of the image"width=75px" height="75px">
+</div>
+<div>ray</div>
+<div>25</div>
+<div>graduation</div>
+<div>hindu</div>
+</button>
+_
+<button>
+<div><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTB_rktT9yQEuWO13ImGiUpecZNFI-LSdZYwIPYnBQzF99wnHjyp9d5PtU9M96bPTPTC0nktuUyaVsk6oO2VnlzcqZmP1JC5-h-1fi5gngJEg&s=10" alt="Description of the image"width=75px" height="75px">
+</div>
+<div>salman</div>
+<div>46</div>
+<div>graduation</div>
+<div>muslim </div>
+</button>
 </body>
-</html>
+<style>
+button:hover{
+padding:25px 25px;
+font-size:25px;
+transition:2s;
+}
+button{
+border-radius:100px;
+margin-left:20px
+margin-right:20px;
+padding:20px;
+
+background-color:lightgreen;
+}
+body{
+background-color:lightblue;
+}
+h1{
+text-align:center;
+color:red;
+}
+
+</style>
